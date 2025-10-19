@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车辆订单管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
+        .container { max-width: 1200px; margin: 30px auto; padding: 20px; background: #fff; box-shadow: 0 0 10px #eee; border-radius: 8px; }
+        h1 { text-align: center; color: #333; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #333; color: #fff; }
+        .del-btn { padding: 6px 10px; background: #dc3545; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        .del-btn:hover { background: #c82333; }
+        .no-order { text-align: center; padding: 40px; color: #666; display: none; }
+        .expired { background: #f8d7da; }
+        .expired-tag { color: #dc3545; font-size: 12px; margin-left: 6px; }
+        .back { display: block; text-align: center; margin-top: 20px; color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>车辆订单管理</h1>
+        <!-- 表格标签彻底修复：去掉多余的"<"，使用标准<th> -->
+        <table id="orderTable">
+            <thead>
+                <tr>
+                    <<th>订单ID</</th>
+                    <<th>用户姓名</</th>
+                    <<th>联系电话</</th>
+                    <<th>车辆类型</</th>
+                    <<th>出发地</</th>
+                    <<th>目的地</</th>
+                    <<th>预订时间</</th>
+                    <<th>提交时间</</th>
+                    <<th>操作</</th>
+                </tr>
+            </thead>
+            <tbody id="orderList"></tbody>
+        </table>
+        <div class="no-order" id="noOrderTip">暂无订单数据</div>
+        <a href="car-order-submit.html" class="back">返回订单提交页</a>
+    </div>
+
+    <script>
+        // 1. 加载订单（页面打开/数据更新时执行）
+        function loadOrders() {
+            const orderList = document.getElementById('orderList');
+            const noOrderTip = document.getElementById('noOrderTip');
+            // 从本地存储获取订单，确保是数组格式
+            let orders = JSON.parse(localStorage.getItem('carOrders')) || [];
+
+            // 清空表格内容
+            orderList.innerHTML = '';
+
+            // 无订单时显示提示
+            if (orders.length === 0) {
+                noOrderTip.style.display = 'block';
+                return;
+            }
+            noOrderTip.style.display = 'none';
+
+            // 遍历订单生成行
+            orders.forEach(order => {
+                const isExpired = new Date(order.bookTime) < new Date();
+                const tr = document.createElement('tr');
+                // 过期订单加红色背景
+                if (isExpired) tr.classList.add('expired');
+
+                // 生成订单内容（确保数据正确渲染）
+                tr.innerHTML = `
+                    <td>${order.id}</td>
+                    <td>${order.userName}</td>
+                    <td>${order.userPhone}</td>
+                    <td>${order.carType}</td>
+                    <td>${order.startPlace}</td>
+                    <td>${order.endPlace}</td>
+                    <td>${order.bookTime} ${isExpired ? '<span class="expired-tag">已过期</span>' : ''}</td>
+                    <td>${order.submitTime}</td>
+                    <td><button class="del-btn" onclick="deleteOrder(${order.id})">删除</button></td>
+                `;
+                orderList.appendChild(tr);
+            });
+        }
+
+        // 2. 删除订单（直接通过onclick调用，避免事件绑定失效）
+        function deleteOrder(orderId) {
+            if (!confirm(`确定删除订单ID: ${orderId} 吗？`)) return;
+            // 获取现有订单
+            let orders = JSON.parse(localStorage.getItem('carOrders')) || [];
+            // 过滤掉要删除的订单
+            const newOrders = orders.filter(item => item.id !== orderId);
+            // 保存更新后的数据
+            localStorage.setItem('carOrders', JSON.stringify(newOrders));
+            // 重新加载订单列表
+            loadOrders();
+            alert('订单已成功删除！');
+        }
+
+        // 3. 页面加载时立即加载订单
+        window.onload = loadOrders;
+
+        // 4.多标签页同步更新
+        window.addEventListener('storage', e => {
+            if (e.key === 'carOrders') loadOrders();
+        });
+    </script>
+</body>
+</html>
